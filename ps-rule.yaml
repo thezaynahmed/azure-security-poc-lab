@@ -1,0 +1,82 @@
+# PSRule for Azure Configuration
+# https://azure.github.io/PSRule.Rules.Azure/
+
+# Binding options
+binding:
+  targetType:
+    - 'Microsoft.Resources/resourceGroups'
+    - 'Microsoft.Network/virtualNetworks'
+    - 'Microsoft.Compute/virtualMachines'
+    - 'Microsoft.Network/networkSecurityGroups'
+    - 'Microsoft.KeyVault/vaults'
+    - 'Microsoft.OperationalInsights/workspaces'
+    - 'Microsoft.Network/bastionHosts'
+
+# Configuration options
+configuration:
+  # Azure specific configuration
+  AZURE_RESOURCE_GROUP:
+    minLength: 1
+    maxLength: 90
+
+  AZURE_VNET_SUBNET_REQUIRED: true
+  AZURE_NSG_ASSOCIATED: true
+  AZURE_VM_USE_MANAGED_DISKS: true
+  AZURE_VM_AGENT_INSTALLED: true
+
+  # Naming convention enforcement
+  AZURE_NAMING_CONVENTION:
+    resourceGroup: 'rg-*'
+    virtualNetwork: 'vnet-*'
+    networkSecurityGroup: 'nsg-*'
+    virtualMachine: 'vm-*'
+    networkInterface: 'nic-*'
+    bastionHost: 'bas-*'
+    keyVault: 'kv*'
+    logAnalyticsWorkspace: 'lgw-*'
+    publicIPAddress: 'pip-*'
+
+# Rule configuration
+rule:
+  # Include all Azure rules
+  include:
+    - 'Azure.*'
+
+  # Exclude specific rules if needed (examples)
+  exclude:
+    # Uncomment to exclude specific rules
+    # - 'Azure.VM.PublicIP'  # We allow Bastion to have public IP
+
+  # Set rule severity
+  severity:
+    - Error
+    - Warning
+    - Information
+
+# Input options
+input:
+  pathIgnore:
+    - '.git/'
+    - 'node_modules/'
+    - '.vscode/'
+    - '*.json'  # Ignore compiled ARM JSON
+
+# Output options
+output:
+  as: 'Summary'
+  culture:
+    - 'en-US'
+  format: 'Wide'
+  outcome: 'Fail'
+  style: 'AzurePipelines'
+
+# Execution options
+execution:
+  # Run in parallel for better performance
+  languageMode: 'FullLanguage'
+
+# Suppression rules
+suppression:
+  # Example: Suppress specific rules for specific resources
+  # Azure.VM.PublicIP:
+  #   - '*bastion*'  # Allow public IP for Bastion

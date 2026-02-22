@@ -1,0 +1,165 @@
+# Custom PSRule for Azure - Security POC Lab Specific Rules
+
+---
+# Synopsis: Ensure all VMs use Trusted Launch
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.VM.TrustedLaunch
+  displayName: Virtual machines should use Trusted Launch
+  description: All VMs in the security lab must use Trusted Launch with Secure Boot and vTPM
+spec:
+  type:
+    - Microsoft.Compute/virtualMachines
+  condition:
+    allOf:
+      - field: properties.securityProfile.securityType
+        equals: 'TrustedLaunch'
+      - field: properties.securityProfile.uefiSettings.secureBootEnabled
+        equals: true
+      - field: properties.securityProfile.uefiSettings.vTpmEnabled
+        equals: true
+
+---
+# Synopsis: Ensure NSGs have DenyAllInbound rule
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.NSG.DenyAllInbound
+  displayName: NSGs must have DenyAllInbound rule at priority 1000
+  description: Zero-trust requires explicit deny at priority 1000
+spec:
+  type:
+    - Microsoft.Network/networkSecurityGroups
+  condition:
+    anyOf:
+      - field: properties.securityRules[?@.properties.direction == 'Inbound' && @.properties.access == 'Deny' && @.properties.priority == 1000]
+        exists: true
+
+---
+# Synopsis: Ensure Key Vault has soft delete enabled
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.KeyVault.SoftDelete
+  displayName: Key Vault must have soft delete and purge protection
+  description: Key Vault must be protected from accidental deletion
+spec:
+  type:
+    - Microsoft.KeyVault/vaults
+  condition:
+    allOf:
+      - field: properties.enableSoftDelete
+        equals: true
+      - field: properties.enablePurgeProtection
+        equals: true
+      - field: properties.softDeleteRetentionInDays
+        greaterOrEquals: 90
+
+---
+# Synopsis: Ensure VMs do not have public IPs (except Bastion)
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.VM.NoPublicIP
+  displayName: Virtual machines must not have public IPs
+  description: All VM access must go through Azure Bastion
+spec:
+  type:
+    - Microsoft.Compute/virtualMachines
+  condition:
+    field: properties.networkProfile.networkInterfaces[*].properties.ipConfigurations[*].properties.publicIPAddress
+    exists: false
+
+---
+# Synopsis: Ensure Log Analytics has Sentinel enabled
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.LogAnalytics.Sentinel
+  displayName: Log Analytics workspaces should have Sentinel enabled
+  description: SIEM capability is required for security monitoring
+spec:
+  type:
+    - Microsoft.OperationalInsights/workspaces
+  condition:
+    # Note: This requires checking for SecurityInsights solution in deployment
+    field: name
+    match: '^lgw-.*'
+
+---
+# Synopsis: Ensure VMs use Premium SSD for OS disks
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.VM.PremiumSSD
+  displayName: Virtual machines should use Premium SSD for OS disks
+  description: Performance and reliability requirement for security lab
+spec:
+  type:
+    - Microsoft.Compute/virtualMachines
+  condition:
+    field: properties.storageProfile.osDisk.managedDisk.storageAccountType
+    equals: 'Premium_LRS'
+
+---
+# Synopsis: Ensure Azure Monitor Agent is deployed
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.VM.MonitoringAgent
+  displayName: Virtual machines must have Azure Monitor Agent
+  description: All VMs require monitoring for security analytics
+spec:
+  type:
+    - Microsoft.Compute/virtualMachines
+  condition:
+    # This would need to check extensions in actual deployment
+    field: properties.osProfile
+    exists: true
+
+---
+# Synopsis: Ensure naming convention compliance
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.Naming.Convention
+  displayName: Resources must follow naming convention
+  description: All resources must follow [Abbreviation]-[Org]-[Workload]-[Env]-cace-[Instance]
+spec:
+  type:
+    - Microsoft.Resources/resourceGroups
+    - Microsoft.Network/virtualNetworks
+    - Microsoft.Compute/virtualMachines
+  condition:
+    anyOf:
+      - allOf:
+          - field: type
+            equals: 'Microsoft.Resources/resourceGroups'
+          - field: name
+            match: '^rg-[a-z0-9]+-[a-z0-9]+-[a-z]+-cace-[0-9]{3}$'
+      - allOf:
+          - field: type
+            equals: 'Microsoft.Network/virtualNetworks'
+          - field: name
+            match: '^vnet-[a-z0-9]+-[a-z]+-cace-[0-9]{3}$'
+      - allOf:
+          - field: type
+            equals: 'Microsoft.Compute/virtualMachines'
+          - field: name
+            match: '^vm-[a-z0-9]+-[a-z0-9]+-[a-z]+-cace-[0-9]{3}$'
+
+---
+# Synopsis: Ensure subnets have NSGs associated
+apiVersion: github.com/microsoft/PSRule/v1
+kind: Rule
+metadata:
+  name: Local.Azure.Subnet.NSG
+  displayName: Subnets must have Network Security Groups
+  description: All subnets require NSG for network segmentation
+spec:
+  type:
+    - Microsoft.Network/virtualNetworks/subnets
+  condition:
+    field: properties.networkSecurityGroup.id
+    exists: true

@@ -1,0 +1,41 @@
+# Azure Bicep
+*.bicepparam.user
+
+# Secrets and Credentials
+*.env
+*.env.*
+.env
+.env.*
+secrets/
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Azure CLI
+.azure/
+
+# Terraform (if mixed with Bicep)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Deployment artifacts
+deployment-outputs/
+*.zip
