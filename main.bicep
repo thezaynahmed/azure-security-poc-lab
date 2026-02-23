@@ -332,7 +332,7 @@ module kaliAttackBox './modules/compute.bicep' = {
     vmCount: 1
     vmSize: 'Standard_D2s_v3'
     osType: 'Linux'
-    osVersion: 'kali-2024_2'
+    osVersion: 'kali-2025-1d'
     subnetId: vnet.outputs.subnetIds[3] // snet-kali
     adminUsername: adminUsername
     adminPassword: adminPassword

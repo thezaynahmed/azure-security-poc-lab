@@ -181,6 +181,20 @@ resource nsgDc 'Microsoft.Network/networkSecurityGroups@2024-01-01' = {
           direction: 'Inbound'
         }
       }
+      {
+        name: 'Allow-Azure-WireServer'
+        properties: {
+          description: 'Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)'
+          protocol: '*'
+          sourcePortRange: '*'
+          destinationPortRange: '*'
+          sourceAddressPrefix: '168.63.129.16'
+          destinationAddressPrefix: '*'
+          access: 'Allow'
+          priority: 900
+          direction: 'Inbound'
+        }
+      }
       // DENY ALL (Priority 1000)
       {
         name: 'DenyAllInbound'
@@ -259,6 +273,20 @@ resource nsgMember 'Microsoft.Network/networkSecurityGroups@2024-01-01' = {
           direction: 'Inbound'
         }
       }
+      {
+        name: 'Allow-Azure-WireServer'
+        properties: {
+          description: 'Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)'
+          protocol: '*'
+          sourcePortRange: '*'
+          destinationPortRange: '*'
+          sourceAddressPrefix: '168.63.129.16'
+          destinationAddressPrefix: '*'
+          access: 'Allow'
+          priority: 900
+          direction: 'Inbound'
+        }
+      }
       // DENY ALL (Priority 1000)
       {
         name: 'DenyAllInbound'
@@ -303,6 +331,20 @@ resource nsgClient 'Microsoft.Network/networkSecurityGroups@2024-01-01' = {
           direction: 'Inbound'
         }
       }
+      {
+        name: 'Allow-Azure-WireServer'
+        properties: {
+          description: 'Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)'
+          protocol: '*'
+          sourcePortRange: '*'
+          destinationPortRange: '*'
+          sourceAddressPrefix: '168.63.129.16'
+          destinationAddressPrefix: '*'
+          access: 'Allow'
+          priority: 900
+          direction: 'Inbound'
+        }
+      }
       // DENY ALL (Priority 1000)
       {
         name: 'DenyAllInbound'
@@ -344,6 +386,20 @@ resource nsgKali 'Microsoft.Network/networkSecurityGroups@2024-01-01' = {
           destinationAddressPrefix: '*'
           access: 'Allow'
           priority: 100
+          direction: 'Inbound'
+        }
+      }
+      {
+        name: 'Allow-Azure-WireServer'
+        properties: {
+          description: 'Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)'
+          protocol: '*'
+          sourcePortRange: '*'
+          destinationPortRange: '*'
+          sourceAddressPrefix: '168.63.129.16'
+          destinationAddressPrefix: '*'
+          access: 'Allow'
+          priority: 900
           direction: 'Inbound'
         }
       }

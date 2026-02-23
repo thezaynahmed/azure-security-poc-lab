@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.40.2.10011",
-      "templateHash": "4565573770326360783"
+      "templateHash": "5295297749121232430"
     }
   },
   "parameters": {
@@ -486,7 +486,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.40.2.10011",
-              "templateHash": "14125212085747361409"
+              "templateHash": "16754550057819180889"
             }
           },
           "parameters": {
@@ -696,6 +696,20 @@
                     }
                   },
                   {
+                    "name": "Allow-Azure-WireServer",
+                    "properties": {
+                      "description": "Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "168.63.129.16",
+                      "destinationAddressPrefix": "*",
+                      "access": "Allow",
+                      "priority": 900,
+                      "direction": "Inbound"
+                    }
+                  },
+                  {
                     "name": "DenyAllInbound",
                     "properties": {
                       "description": "Zero-Trust: Deny all inbound traffic by default",
@@ -769,6 +783,20 @@
                     }
                   },
                   {
+                    "name": "Allow-Azure-WireServer",
+                    "properties": {
+                      "description": "Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "168.63.129.16",
+                      "destinationAddressPrefix": "*",
+                      "access": "Allow",
+                      "priority": 900,
+                      "direction": "Inbound"
+                    }
+                  },
+                  {
                     "name": "DenyAllInbound",
                     "properties": {
                       "description": "Zero-Trust: Deny all inbound traffic by default",
@@ -808,6 +836,20 @@
                     }
                   },
                   {
+                    "name": "Allow-Azure-WireServer",
+                    "properties": {
+                      "description": "Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "168.63.129.16",
+                      "destinationAddressPrefix": "*",
+                      "access": "Allow",
+                      "priority": 900,
+                      "direction": "Inbound"
+                    }
+                  },
+                  {
                     "name": "DenyAllInbound",
                     "properties": {
                       "description": "Zero-Trust: Deny all inbound traffic by default",
@@ -843,6 +885,20 @@
                       "destinationAddressPrefix": "*",
                       "access": "Allow",
                       "priority": 100,
+                      "direction": "Inbound"
+                    }
+                  },
+                  {
+                    "name": "Allow-Azure-WireServer",
+                    "properties": {
+                      "description": "Allow traffic from Azure Infrastructure (Wireserver/DNS/DHCP)",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "168.63.129.16",
+                      "destinationAddressPrefix": "*",
+                      "access": "Allow",
+                      "priority": 900,
                       "direction": "Inbound"
                     }
                   },
@@ -1398,7 +1454,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.40.2.10011",
-              "templateHash": "1741062072415783519"
+              "templateHash": "14551441601425360479"
             }
           },
           "parameters": {
@@ -1439,7 +1495,7 @@
             "osVersion": {
               "type": "string",
               "metadata": {
-                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2024_2)"
+                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2025-1d)"
               }
             },
             "subnetId": {
@@ -1516,10 +1572,10 @@
               }
             },
             "linuxImages": {
-              "kali-2024_2": {
+              "kali-2025-1d": {
                 "publisher": "kali-linux",
                 "offer": "kali",
-                "sku": "kali-2024-2",
+                "sku": "kali-2025-1d",
                 "version": "latest"
               },
               "ubuntu-2204": {
@@ -1529,7 +1585,7 @@
                 "version": "latest"
               }
             },
-            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), variables('linuxImages')[parameters('osVersion')])]"
+            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), tryGet(variables('linuxImages'), parameters('osVersion')))]"
           },
           "resources": [
             {
@@ -1564,10 +1620,11 @@
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
               "type": "Microsoft.Compute/virtualMachines",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
               "location": "[parameters('location')]",
               "tags": "[parameters('tags')]",
+              "plan": "[if(equals(parameters('osVersion'), 'kali-2025-1d'), createObject('name', variables('imageReference').sku, 'publisher', variables('imageReference').publisher, 'product', variables('imageReference').offer), null())]",
               "properties": {
                 "hardwareProfile": {
                   "vmSize": "[parameters('vmSize')]"
@@ -1588,8 +1645,8 @@
                   "computerName": "[format('{0}{1}', take(parameters('vmNamePrefix'), 10), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
                   "adminUsername": "[parameters('adminUsername')]",
                   "adminPassword": "[parameters('adminPassword')]",
-                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]",
-                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]"
+                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', if(contains(parameters('osVersion'), 'win11'), null(), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'))), null())]",
+                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', if(equals(parameters('osVersion'), 'ubuntu-2204'), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'), null())), null())]"
                 },
                 "networkProfile": {
                   "networkInterfaces": [
@@ -1601,13 +1658,7 @@
                     }
                   ]
                 },
-                "securityProfile": {
-                  "securityType": "TrustedLaunch",
-                  "uefiSettings": {
-                    "secureBootEnabled": true,
-                    "vTpmEnabled": true
-                  }
-                },
+                "securityProfile": "[if(equals(parameters('osType'), 'Windows'), createObject('securityType', 'TrustedLaunch', 'uefiSettings', createObject('secureBootEnabled', true(), 'vTpmEnabled', true())), null())]",
                 "diagnosticsProfile": {
                   "bootDiagnostics": {
                     "enabled": true
@@ -1625,7 +1676,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorWindowsAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -1650,9 +1701,9 @@
                 "name": "amaLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorLinuxAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -1679,7 +1730,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentWindows')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -1699,9 +1750,9 @@
                 "name": "dependencyLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentLinux')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -1817,7 +1868,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.40.2.10011",
-              "templateHash": "1741062072415783519"
+              "templateHash": "14551441601425360479"
             }
           },
           "parameters": {
@@ -1858,7 +1909,7 @@
             "osVersion": {
               "type": "string",
               "metadata": {
-                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2024_2)"
+                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2025-1d)"
               }
             },
             "subnetId": {
@@ -1935,10 +1986,10 @@
               }
             },
             "linuxImages": {
-              "kali-2024_2": {
+              "kali-2025-1d": {
                 "publisher": "kali-linux",
                 "offer": "kali",
-                "sku": "kali-2024-2",
+                "sku": "kali-2025-1d",
                 "version": "latest"
               },
               "ubuntu-2204": {
@@ -1948,7 +1999,7 @@
                 "version": "latest"
               }
             },
-            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), variables('linuxImages')[parameters('osVersion')])]"
+            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), tryGet(variables('linuxImages'), parameters('osVersion')))]"
           },
           "resources": [
             {
@@ -1983,10 +2034,11 @@
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
               "type": "Microsoft.Compute/virtualMachines",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
               "location": "[parameters('location')]",
               "tags": "[parameters('tags')]",
+              "plan": "[if(equals(parameters('osVersion'), 'kali-2025-1d'), createObject('name', variables('imageReference').sku, 'publisher', variables('imageReference').publisher, 'product', variables('imageReference').offer), null())]",
               "properties": {
                 "hardwareProfile": {
                   "vmSize": "[parameters('vmSize')]"
@@ -2007,8 +2059,8 @@
                   "computerName": "[format('{0}{1}', take(parameters('vmNamePrefix'), 10), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
                   "adminUsername": "[parameters('adminUsername')]",
                   "adminPassword": "[parameters('adminPassword')]",
-                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]",
-                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]"
+                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', if(contains(parameters('osVersion'), 'win11'), null(), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'))), null())]",
+                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', if(equals(parameters('osVersion'), 'ubuntu-2204'), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'), null())), null())]"
                 },
                 "networkProfile": {
                   "networkInterfaces": [
@@ -2020,13 +2072,7 @@
                     }
                   ]
                 },
-                "securityProfile": {
-                  "securityType": "TrustedLaunch",
-                  "uefiSettings": {
-                    "secureBootEnabled": true,
-                    "vTpmEnabled": true
-                  }
-                },
+                "securityProfile": "[if(equals(parameters('osType'), 'Windows'), createObject('securityType', 'TrustedLaunch', 'uefiSettings', createObject('secureBootEnabled', true(), 'vTpmEnabled', true())), null())]",
                 "diagnosticsProfile": {
                   "bootDiagnostics": {
                     "enabled": true
@@ -2044,7 +2090,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorWindowsAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2069,9 +2115,9 @@
                 "name": "amaLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorLinuxAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2098,7 +2144,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentWindows')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2118,9 +2164,9 @@
                 "name": "dependencyLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentLinux')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2236,7 +2282,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.40.2.10011",
-              "templateHash": "1741062072415783519"
+              "templateHash": "14551441601425360479"
             }
           },
           "parameters": {
@@ -2277,7 +2323,7 @@
             "osVersion": {
               "type": "string",
               "metadata": {
-                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2024_2)"
+                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2025-1d)"
               }
             },
             "subnetId": {
@@ -2354,10 +2400,10 @@
               }
             },
             "linuxImages": {
-              "kali-2024_2": {
+              "kali-2025-1d": {
                 "publisher": "kali-linux",
                 "offer": "kali",
-                "sku": "kali-2024-2",
+                "sku": "kali-2025-1d",
                 "version": "latest"
               },
               "ubuntu-2204": {
@@ -2367,7 +2413,7 @@
                 "version": "latest"
               }
             },
-            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), variables('linuxImages')[parameters('osVersion')])]"
+            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), tryGet(variables('linuxImages'), parameters('osVersion')))]"
           },
           "resources": [
             {
@@ -2402,10 +2448,11 @@
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
               "type": "Microsoft.Compute/virtualMachines",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
               "location": "[parameters('location')]",
               "tags": "[parameters('tags')]",
+              "plan": "[if(equals(parameters('osVersion'), 'kali-2025-1d'), createObject('name', variables('imageReference').sku, 'publisher', variables('imageReference').publisher, 'product', variables('imageReference').offer), null())]",
               "properties": {
                 "hardwareProfile": {
                   "vmSize": "[parameters('vmSize')]"
@@ -2426,8 +2473,8 @@
                   "computerName": "[format('{0}{1}', take(parameters('vmNamePrefix'), 10), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
                   "adminUsername": "[parameters('adminUsername')]",
                   "adminPassword": "[parameters('adminPassword')]",
-                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]",
-                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]"
+                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', if(contains(parameters('osVersion'), 'win11'), null(), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'))), null())]",
+                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', if(equals(parameters('osVersion'), 'ubuntu-2204'), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'), null())), null())]"
                 },
                 "networkProfile": {
                   "networkInterfaces": [
@@ -2439,13 +2486,7 @@
                     }
                   ]
                 },
-                "securityProfile": {
-                  "securityType": "TrustedLaunch",
-                  "uefiSettings": {
-                    "secureBootEnabled": true,
-                    "vTpmEnabled": true
-                  }
-                },
+                "securityProfile": "[if(equals(parameters('osType'), 'Windows'), createObject('securityType', 'TrustedLaunch', 'uefiSettings', createObject('secureBootEnabled', true(), 'vTpmEnabled', true())), null())]",
                 "diagnosticsProfile": {
                   "bootDiagnostics": {
                     "enabled": true
@@ -2463,7 +2504,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorWindowsAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2488,9 +2529,9 @@
                 "name": "amaLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorLinuxAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2517,7 +2558,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentWindows')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2537,9 +2578,9 @@
                 "name": "dependencyLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentLinux')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2620,7 +2661,7 @@
             "value": "Linux"
           },
           "osVersion": {
-            "value": "kali-2024_2"
+            "value": "kali-2025-1d"
           },
           "subnetId": {
             "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('rgNetworkName')), 'Microsoft.Resources/deployments', 'deploy-vnet'), '2025-04-01').outputs.subnetIds.value[3]]"
@@ -2655,7 +2696,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.40.2.10011",
-              "templateHash": "1741062072415783519"
+              "templateHash": "14551441601425360479"
             }
           },
           "parameters": {
@@ -2696,7 +2737,7 @@
             "osVersion": {
               "type": "string",
               "metadata": {
-                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2024_2)"
+                "description": "OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2025-1d)"
               }
             },
             "subnetId": {
@@ -2773,10 +2814,10 @@
               }
             },
             "linuxImages": {
-              "kali-2024_2": {
+              "kali-2025-1d": {
                 "publisher": "kali-linux",
                 "offer": "kali",
-                "sku": "kali-2024-2",
+                "sku": "kali-2025-1d",
                 "version": "latest"
               },
               "ubuntu-2204": {
@@ -2786,7 +2827,7 @@
                 "version": "latest"
               }
             },
-            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), variables('linuxImages')[parameters('osVersion')])]"
+            "imageReference": "[if(equals(parameters('osType'), 'Windows'), if(contains(variables('windowsServerImages'), parameters('osVersion')), variables('windowsServerImages')[parameters('osVersion')], variables('windowsClientImages')[parameters('osVersion')]), tryGet(variables('linuxImages'), parameters('osVersion')))]"
           },
           "resources": [
             {
@@ -2821,10 +2862,11 @@
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
               "type": "Microsoft.Compute/virtualMachines",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
               "location": "[parameters('location')]",
               "tags": "[parameters('tags')]",
+              "plan": "[if(equals(parameters('osVersion'), 'kali-2025-1d'), createObject('name', variables('imageReference').sku, 'publisher', variables('imageReference').publisher, 'product', variables('imageReference').offer), null())]",
               "properties": {
                 "hardwareProfile": {
                   "vmSize": "[parameters('vmSize')]"
@@ -2845,8 +2887,8 @@
                   "computerName": "[format('{0}{1}', take(parameters('vmNamePrefix'), 10), padLeft(add(range(0, parameters('vmCount'))[copyIndex()], 1), 3, '0'))]",
                   "adminUsername": "[parameters('adminUsername')]",
                   "adminPassword": "[parameters('adminPassword')]",
-                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]",
-                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform')), null())]"
+                  "windowsConfiguration": "[if(equals(parameters('osType'), 'Windows'), createObject('provisionVMAgent', true(), 'enableAutomaticUpdates', true(), 'patchSettings', if(contains(parameters('osVersion'), 'win11'), null(), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'))), null())]",
+                  "linuxConfiguration": "[if(equals(parameters('osType'), 'Linux'), createObject('disablePasswordAuthentication', false(), 'provisionVMAgent', true(), 'patchSettings', if(equals(parameters('osVersion'), 'ubuntu-2204'), createObject('patchMode', 'AutomaticByPlatform', 'automaticByPlatformSettings', createObject('rebootSetting', 'IfRequired'), 'assessmentMode', 'AutomaticByPlatform'), null())), null())]"
                 },
                 "networkProfile": {
                   "networkInterfaces": [
@@ -2858,13 +2900,7 @@
                     }
                   ]
                 },
-                "securityProfile": {
-                  "securityType": "TrustedLaunch",
-                  "uefiSettings": {
-                    "secureBootEnabled": true,
-                    "vTpmEnabled": true
-                  }
-                },
+                "securityProfile": "[if(equals(parameters('osType'), 'Windows'), createObject('securityType', 'TrustedLaunch', 'uefiSettings', createObject('secureBootEnabled', true(), 'vTpmEnabled', true())), null())]",
                 "diagnosticsProfile": {
                   "bootDiagnostics": {
                     "enabled": true
@@ -2882,7 +2918,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorWindowsAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2907,9 +2943,9 @@
                 "name": "amaLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'AzureMonitorLinuxAgent')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2936,7 +2972,7 @@
               },
               "condition": "[equals(parameters('osType'), 'Windows')]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentWindows')]",
               "location": "[parameters('location')]",
               "properties": {
@@ -2956,9 +2992,9 @@
                 "name": "dependencyLinux",
                 "count": "[length(range(0, parameters('vmCount')))]"
               },
-              "condition": "[equals(parameters('osType'), 'Linux')]",
+              "condition": "[and(equals(parameters('osType'), 'Linux'), not(contains(parameters('osVersion'), 'kali')))]",
               "type": "Microsoft.Compute/virtualMachines/extensions",
-              "apiVersion": "2024-07-01",
+              "apiVersion": "2023-09-01",
               "name": "[format('{0}/{1}', format('{0}-{1}-{2}-{3}', parameters('vmNamePrefix'), parameters('environment'), parameters('namingCode'), padLeft(add(range(0, parameters('vmCount'))[range(0, parameters('vmCount'))[copyIndex()]], 1), 3, '0')), 'DependencyAgentLinux')]",
               "location": "[parameters('location')]",
               "properties": {

@@ -22,7 +22,7 @@ param vmSize string
 ])
 param osType string
 
-@description('OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2024_2)')
+@description('OS version (e.g., 2022-datacenter-azure-edition-core, win11-23h2-pro, kali-2025-1d)')
 param osVersion string
 
 @description('Subnet ID for VM NICs')
@@ -83,10 +83,10 @@ var windowsClientImages = {
 }
 
 var linuxImages = {
-  'kali-2024_2': {
+  'kali-2025-1d': {
     publisher: 'kali-linux'
     offer: 'kali'
-    sku: 'kali-2024-2'
+    sku: 'kali-2025-1d'
     version: 'latest'
   }
   'ubuntu-2204': {
@@ -98,7 +98,7 @@ var linuxImages = {
 }
 
 // Determine the correct image reference
-var imageReference = osType == 'Windows' ? (contains(windowsServerImages, osVersion) ? windowsServerImages[osVersion] : windowsClientImages[osVersion]) : linuxImages[osVersion]
+var imageReference = osType == 'Windows' ? (contains(windowsServerImages, osVersion) ? windowsServerImages[osVersion] : windowsClientImages[osVersion]) : linuxImages[?osVersion]
 
 // ============================================================================
 // NETWORK INTERFACES
@@ -129,10 +129,15 @@ resource nic 'Microsoft.Network/networkInterfaces@2024-01-01' = [for i in range(
 // VIRTUAL MACHINES
 // ============================================================================
 
-resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0, vmCount): {
+resource vm 'Microsoft.Compute/virtualMachines@2023-09-01' = [for i in range(0, vmCount): {
   name: '${vmNamePrefix}-${environment}-${namingCode}-${padLeft(i + 1, 3, '0')}'
   location: location
   tags: tags
+  plan: osVersion == 'kali-2025-1d' ? {
+    name: imageReference.sku
+    publisher: imageReference.publisher
+    product: imageReference.offer
+  } : null
   properties: {
     hardwareProfile: {
       vmSize: vmSize
@@ -156,7 +161,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0, 
       windowsConfiguration: osType == 'Windows' ? {
         provisionVMAgent: true
         enableAutomaticUpdates: true
-        patchSettings: {
+        patchSettings: contains(osVersion, 'win11') ? null : {
           patchMode: 'AutomaticByPlatform'
           automaticByPlatformSettings: {
             rebootSetting: 'IfRequired'
@@ -167,13 +172,13 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0, 
       linuxConfiguration: osType == 'Linux' ? {
         disablePasswordAuthentication: false
         provisionVMAgent: true
-        patchSettings: {
+        patchSettings: osVersion == 'ubuntu-2204' ? {
           patchMode: 'AutomaticByPlatform'
           automaticByPlatformSettings: {
             rebootSetting: 'IfRequired'
           }
           assessmentMode: 'AutomaticByPlatform'
-        }
+        } : null
       } : null
     }
     networkProfile: {
@@ -186,13 +191,13 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0, 
         }
       ]
     }
-    securityProfile: {
+    securityProfile: osType == 'Windows' ? {
       securityType: 'TrustedLaunch'
       uefiSettings: {
         secureBootEnabled: true
         vTpmEnabled: true
       }
-    }
+    } : null
     diagnosticsProfile: {
       bootDiagnostics: {
         enabled: true
@@ -206,7 +211,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = [for i in range(0, 
 // ============================================================================
 
 // Azure Monitor Agent for Windows
-resource amaWindows 'Microsoft.Compute/virtualMachines/extensions@2024-07-01' = [for i in range(0, vmCount): if (osType == 'Windows') {
+resource amaWindows 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [for i in range(0, vmCount): if (osType == 'Windows') {
   name: 'AzureMonitorWindowsAgent'
   parent: vm[i]
   location: location
@@ -226,7 +231,7 @@ resource amaWindows 'Microsoft.Compute/virtualMachines/extensions@2024-07-01' = 
 }]
 
 // Azure Monitor Agent for Linux
-resource amaLinux 'Microsoft.Compute/virtualMachines/extensions@2024-07-01' = [for i in range(0, vmCount): if (osType == 'Linux') {
+resource amaLinux 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [for i in range(0, vmCount): if (osType == 'Linux' && !contains(osVersion, 'kali')) {
   name: 'AzureMonitorLinuxAgent'
   parent: vm[i]
   location: location
@@ -246,7 +251,7 @@ resource amaLinux 'Microsoft.Compute/virtualMachines/extensions@2024-07-01' = [f
 }]
 
 // Dependency Agent for Windows (required for Sentinel VM Insights)
-resource dependencyWindows 'Microsoft.Compute/virtualMachines/extensions@2024-07-01' = [for i in range(0, vmCount): if (osType == 'Windows') {
+resource dependencyWindows 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [for i in range(0, vmCount): if (osType == 'Windows') {
   name: 'DependencyAgentWindows'
   parent: vm[i]
   location: location
@@ -263,7 +268,7 @@ resource dependencyWindows 'Microsoft.Compute/virtualMachines/extensions@2024-07
 }]
 
 // Dependency Agent for Linux (required for Sentinel VM Insights)
-resource dependencyLinux 'Microsoft.Compute/virtualMachines/extensions@2024-07-01' = [for i in range(0, vmCount): if (osType == 'Linux') {
+resource dependencyLinux 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [for i in range(0, vmCount): if (osType == 'Linux' && !contains(osVersion, 'kali')) {
   name: 'DependencyAgentLinux'
   parent: vm[i]
   location: location
